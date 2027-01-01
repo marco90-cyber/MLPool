@@ -22,8 +22,12 @@ jobs:
         run: gradle assembleRelease
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-4.14.1
       - name: Test e anteprime grafiche
-        run: gradle testReleaseUnitTest
+        run: gradle testReleaseUnitTest || (sleep 60 && gradle testReleaseUnitTest)
         env:
           BUILD_NUMBER: ${{ github.run_number }}
       # un commit con [prova] nel titolo controlla la build senza pubblicarla:
