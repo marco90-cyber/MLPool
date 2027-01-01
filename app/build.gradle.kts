@@ -33,7 +33,15 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.testLogging { events("passed", "failed");  exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+            all {
+                it.testLogging {
+                    events("passed", "failed")
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                }
+                // librerie dei test: mirror di Google, perché Maven Central limita le build su GitHub
+                it.systemProperty("robolectric.dependency.repo.id", "google-mirror")
+                it.systemProperty("robolectric.dependency.repo.url", System.getenv("TEST_REPO") ?: "https://maven-central.storage-download.googleapis.com/maven2")
+            }
         }
     }
 }
