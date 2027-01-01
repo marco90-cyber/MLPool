@@ -117,13 +117,13 @@ class MainActivity : Activity(), GameView.Host {
         background = Ui.cell(context, chosen, Col.PANEL2); setPadding(dp(15), dp(10), dp(15), dp(10)); minimumHeight = dp(60)
         contentDescription = name
         side(Ui.column(context) {
-            line(Ui.text(context, name, 20f)); if (sub != "") line(Ui.text(context, sub, 16f, Col.SOFT, Fonts.medium), -2, dp(2))
+            line(Ui.text(context, name, 20f)); if (sub != "") line(Ui.text(context, sub, 16f, Col.SOFT, Fonts.medium), -2, dp(4))
         })
         end?.let { side(it, -2, -2, dp(10)) }
         setOnClickListener { go() }
     }, -2, dp(9))
 
-    private fun prize(n: Int) = Ui.row(this) { side(CoinsView.coin(context), dp(18), dp(18)); side(Ui.text(context, n.toString(), 19f), -2, -2, dp(7)) }
+    private fun prize(n: Int, won: Boolean = false) = Ui.row(this) { side(CoinsView.coin(context), dp(18), dp(18)); side(Ui.text(context, if (won) "+$n monete" else n.toString(), 19f), -2, -2, dp(7)) }
 
     /* ---------- menu ---------- */
 
@@ -138,7 +138,7 @@ class MainActivity : Activity(), GameView.Host {
             side(BallIcon(context, ball), s(42), s(42))
             side(Ui.column(context) {
                 line(Ui.text(context, name, 22f * min(k, 1f), if (light) Col.WINE else Col.INK))
-                line(Ui.text(context, sub, 16f * min(k, 1f), if (light) 0xFF6D4D49.toInt() else Col.SOFT, Fonts.medium), -2, dp(1))
+                line(Ui.text(context, sub, 16f * min(k, 1f), if (light) 0xFF6D4D49.toInt() else Col.SOFT, Fonts.medium), -2, dp(4))
             }, 0, -2, s(13))
             end?.let { side(it, -2, -2, dp(8)) }
             setOnClickListener { go() }
@@ -148,7 +148,7 @@ class MainActivity : Activity(), GameView.Host {
             addView(HeroView(context, look, SYNC), FrameLayout.LayoutParams(-1, -1))
             addView(CoinsView(context, store, true), FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { topMargin = dp(10); rightMargin = dp(14) })
             addView(Ui.text(context, "MLPool", 66f * k, face = Fonts.black).apply { setShadowLayer(dp(8).toFloat(), 0f, dp(3).toFloat(), 0x99000000.toInt()) },
-                FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { leftMargin = dp(18); bottomMargin = dp(4) })
+                FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { leftMargin = dp(18) + maxOf(0, (resources.displayMetrics.widthPixels - dp(560)) / 2); bottomMargin = dp(12) })
         }
         val menu = Ui.column(this) {
             setPadding(dp(16), 0, dp(16), dp(14))
@@ -268,7 +268,7 @@ class MainActivity : Activity(), GameView.Host {
                 title(if (win) "Sfida superata!" else "Tiri finiti")
                 if (win) line(StarsView(context, stars), dp(58), dp(12)) else note("Le palle rimaste erano ${m.balls.count { it.on && it.n != 0 }}. Riprova con un altro ordine.")
                 if (win) note("${reason}. ${if (stars == 3) "Meglio di così non si può." else "Con ${LEVELS[m.level].par} tiri prendi tre stelle."}", dp(10))
-                if (got > 0) line(prize(got), -2, dp(10))
+                if (got > 0) line(prize(got, true), -2, dp(10))
                 val more = win && m.level + 1 < LEVELS.size
                 main(if (more) "Prossima sfida" else "Riprova") { play(Match(Mode.LEVEL, 0, if (more) m.level + 1 else m.level)) }
                 if (more) quiet("Riprova") { play(Match(Mode.LEVEL, 0, m.level)) }
@@ -281,7 +281,7 @@ class MainActivity : Activity(), GameView.Host {
         openSheet(true) {
             title(if (win) "Hai vinto!" else "Ha vinto il computer")
             note("$reason.")
-            if (got > 0) line(prize(got), -2, dp(12))
+            if (got > 0) line(prize(got, true), -2, dp(12))
             if (win && store.streak > 1) note("Vittorie di fila: ${store.streak}", dp(8))
             main("Rivincita") { play(Match(m.mode, m.diff)) }
             quiet("Torna al menu") { home() }

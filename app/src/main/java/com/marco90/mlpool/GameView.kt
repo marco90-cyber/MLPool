@@ -420,7 +420,7 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
             for (b in buttons) if (b.act == Act.UNDO || b.act == Act.RACK) {
                 fill.color = if (b === pressed) Col.LINE else Col.PANEL2
                 cv.drawRoundRect(b.box, 13 * u, 13 * u, fill)
-                write(cv, if (b.act == Act.UNDO) "Annulla" else "Ricomincia", b.box.centerX(), b.box.centerY(), 17f, if (b.act == Act.UNDO && undo.isEmpty()) 0x80C3AFA8.toInt() else Col.INK, align = Paint.Align.CENTER, max = b.box.width() - 12 * u)
+                write(cv, if (b.act == Act.UNDO) "Annulla tiro" else "Ricomincia", b.box.centerX(), b.box.centerY(), 17f, if (b.act == Act.UNDO && undo.isEmpty()) 0x80C3AFA8.toInt() else Col.INK, align = Paint.Align.CENTER, max = b.box.width() - 12 * u)
             }
             return
         }
