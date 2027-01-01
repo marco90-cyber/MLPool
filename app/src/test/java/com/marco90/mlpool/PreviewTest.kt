@@ -112,12 +112,12 @@ class PreviewTest {
 
     @Test
     fun icona() {
-        val a = app(); val d = a.getDrawable(R.mipmap.ic_launcher) as android.graphics.drawable.AdaptiveIconDrawable
+        val a = app(); val d = a.getDrawable(a.resources.getIdentifier("ic_launcher", "mipmap", a.packageName)) as android.graphics.drawable.AdaptiveIconDrawable
         val b = Bitmap.createBitmap(600, 300, Bitmap.Config.ARGB_8888); val cv = Canvas(b); cv.drawColor(0xFFDDDDDD.toInt())
         cv.save(); cv.clipPath(android.graphics.Path().apply { addRoundRect(RectF(20f, 20f, 280f, 280f), 70f, 70f, android.graphics.Path.Direction.CW) })
         for (l in listOf(d.background, d.foreground)) { l.setBounds(-45, -45, 345, 345); l.draw(cv) }
         cv.restore(); cv.drawCircle(450f, 150f, 130f, android.graphics.Paint().apply { color = 0xFF333333.toInt() })
-        a.getDrawable(R.drawable.ic_mono)!!.let { it.setBounds(255, -45, 645, 345); it.draw(cv) }
+        a.getDrawable(a.resources.getIdentifier("ic_mono", "drawable", a.packageName))!!.let { it.setBounds(255, -45, 645, 345); it.draw(cv) }
         File("build").mkdirs(); File("build/8_icona.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

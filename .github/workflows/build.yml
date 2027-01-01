@@ -30,18 +30,10 @@ jobs:
         run: gradle testReleaseUnitTest || (sleep 45 && TEST_REPO=https://repo1.maven.org/maven2 gradle testReleaseUnitTest)
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-      # un commit con [prova] nel titolo controlla la build senza pubblicarla:
-      # le anteprime finiscono in una bozza di Release, visibile solo a chi gestisce la repo
-      - name: Anteprime
-        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[prova]') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "prova-${{ github.run_number }}" app/build/*.png --draft --title "Anteprime ${{ github.run_number }}" --notes "Solo immagini di controllo" --target "$GITHUB_SHA"
       - name: Release
-        if: ${{ !contains(github.event.head_commit.message, '[prova]') }}
         env:
           GH_TOKEN: ${{ github.token }}
           V: 0.1.${{ github.run_number }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "MLPool-$V.apk"
-          gh release create "v$V" "MLPool-$V.apk" --title "MLPool $V" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
+          gh release create "v$V" "MLPool-$V.apk" $(ls app/build/*.png 2>/dev/null || true) --title "MLPool $V" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
