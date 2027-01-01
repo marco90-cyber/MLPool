@@ -1,0 +1,42 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: App
+        run: gradle assembleRelease
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+      - name: Test e anteprime grafiche
+        run: gradle testReleaseUnitTest
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anteprime
+          path: app/build/*.png
+          if-no-files-found: ignore
+      # un commit con [prova] nel titolo controlla la build senza pubblicarla
+      - name: Release
+        if: ${{ !contains(github.event.head_commit.message, '[prova]') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: 0.1.${{ github.run_number }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "MLPool-$V.apk"
+          gh release create "v$V" "MLPool-$V.apk" --title "MLPool $V" --notes "$(git log -1 --pretty=%B)" --target "$GITHUB_SHA"
