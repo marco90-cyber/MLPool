@@ -25,7 +25,7 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
         private set
     var phase = Phase.AIM
         private set
-    /** Nei test il computer pensa subito, senza un altro thread. */
+    /** Nei test il computer pensa subito, e il tempo avanza solo con [tick]. */
     var sync = false
     var ang = -PI / 2
     var pow = 0.0
@@ -111,7 +111,7 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
         }
     }
 
-    fun resume() { if (running) return; running = true; lastFrame = 0L; Choreographer.getInstance().postFrameCallback(loop) }
+    fun resume() { if (running || sync) return; running = true; lastFrame = 0L; Choreographer.getInstance().postFrameCallback(loop) }
     fun pause() { running = false; Choreographer.getInstance().removeFrameCallback(loop) }
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); pause(); gen++ }
 

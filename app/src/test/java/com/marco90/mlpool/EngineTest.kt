@@ -52,7 +52,7 @@ class EngineTest {
         val rnd = Random(5)
         for (i in LEVELS.indices) {
             val m = Match(Mode.LEVEL, 2, i)
-            for (b in m.balls) assertTrue("sfida ${i + 1}: palla ${b.n} sovrapposta", Phys.free(m.balls, b.x, b.y, b.n))
+            for (b in m.balls) assertTrue("sfida ${i + 1}: palla ${b.n} sovrapposta", m.balls.none { it !== b && hypot(it.x - b.x, it.y - b.y) < 2 * R })
             assertTrue("sfida ${i + 1} mai superata", (0 until 60).any { solve(i, rnd) })
         }
     }
@@ -67,6 +67,15 @@ class EngineTest {
                 val rest = r.balls.filter { it.on && it.n != 0 }.map { it.n }
                 val s = n * 1.2 + (if (rest.isEmpty()) 2.0 else Ai.candidates(r.balls, rest).firstOrNull()?.s ?: -.4) + rnd.nextDouble(.4)
                 if (best == null || s > best.score) best = Plan(k.ang, pow, top, s)
+            }
+            // nessuna palla da imbucare subito: un tiro per aprire il gioco
+            if (best == null) for (i in 0 until 25) {
+                val t = m.balls.filter { it.on && it.n != 0 }.let { it[i % it.size] }; val c = m.balls[0]
+                val ang = atan2(t.y - c.y, t.x - c.x) + rnd.nextDouble(-.075, .075); val pow = rnd.nextDouble(.4, .9)
+                val r = Phys.sim(m.balls, ang, pow, 0.0, 0.0)
+                if (0 in r.shot.pots) continue
+                val s = r.shot.pots.size * 2 + (Ai.candidates(r.balls, r.balls.filter { it.on && it.n != 0 }.map { it.n }).firstOrNull()?.s ?: 0.0)
+                if (best == null || s > best.score) best = Plan(ang, pow, 0.0, s)
             }
             if (play(m, best ?: return false).cleared) return true
             if (!m.balls[0].on) return false
