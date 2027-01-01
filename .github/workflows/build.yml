@@ -26,13 +26,13 @@ jobs:
         run: gradle testReleaseUnitTest
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: anteprime
-          path: app/build/*.png
-          if-no-files-found: ignore
-      # un commit con [prova] nel titolo controlla la build senza pubblicarla
+      # un commit con [prova] nel titolo controlla la build senza pubblicarla:
+      # le anteprime finiscono in una bozza di Release, visibile solo a chi gestisce la repo
+      - name: Anteprime
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[prova]') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "prova-${{ github.run_number }}" app/build/*.png --draft --title "Anteprime ${{ github.run_number }}" --notes "Solo immagini di controllo" --target "$GITHUB_SHA"
       - name: Release
         if: ${{ !contains(github.event.head_commit.message, '[prova]') }}
         env:
