@@ -71,9 +71,13 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
     private val cues = arrayOfNulls<Bitmap>(2)
     private var cueShade: Bitmap? = null
     private var barCue: Bitmap? = null
+    /** Rotelle di precisione: una di lato e una sotto il tavolo. */
     private val wheel = RectF()
+    private val wheelLow = RectF()
     private val bar = RectF()
     private var wheelRoll = 0f
+    private var lowRoll = 0f
+    private var lowSign = 1
 
     private val smooth = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -266,10 +270,10 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
     private fun arrange(w: Int, h: Int) {
         val d = resources.displayMetrics.density
         u = d * min(w / (412 * d), h / (840 * d)).coerceIn(.72f, 1.8f)
-        val topH = 82 * u; val botH = 66 * u; val left = 36 * u; val right = 46 * u
-        sc = max(.5f, min((w - left - right - 6 * u) / TableArt.FW, (h - topH - botH) / TableArt.FH))
+        val topH = 82 * u; val botH = 66 * u; val left = 36 * u; val right = 46 * u; val low = 42 * u
+        sc = max(.5f, min((w - left - right - 6 * u) / TableArt.FW, (h - topH - botH - low) / TableArt.FH))
         val tw = TableArt.FW * sc; val th = TableArt.FH * sc
-        ox = (w - tw + left - right) / 2; oy = topH + (h - topH - botH - th) / 2
+        ox = (w - tw + left - right) / 2; oy = topH + (h - topH - botH - low - th) / 2
         val look = TABLES[store.table]
 
         bg = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
@@ -291,6 +295,7 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
         cues[1] = TableArt.cueBitmap(CUES[if (store.cue == 1) 0 else 1], sc, sc)
         cueShade = cues[0]!!.extractAlpha()
         wheel.set(ox - 32 * u, oy + th * .2f, ox - 6 * u, oy + th * .8f)
+        wheelLow.set(ox + tw * .1f, oy + th + 10 * u, ox + tw * .9f, oy + th + 36 * u)
         bar.set(ox + tw + 6 * u, oy + th * .12f, ox + tw + 41 * u, oy + th * .88f)
         barCue = TableArt.cueBitmap(CUES[store.cue], bar.height() / TableArt.CUE, 3.3f * u)
         clip.reset(); clip.addRoundRect(bar, bar.width() / 2, bar.width() / 2, Path.Direction.CW)
@@ -330,7 +335,10 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
             dashed.strokeWidth = 2 * u; dashed.pathEffect = DashPathEffect(floatArrayOf(5 * u, 5 * u), 0f)
             cv.drawCircle(sx(cue.x), sy(cue.y), (R * sc * 1.9).toFloat(), dashed)
         }
-        header(cv); wheel(cv); bar(cv); footer(cv)
+        header(cv); wheel(cv, wheel, wheelRoll)
+        cv.save(); cv.translate(wheelLow.left, wheelLow.bottom); cv.rotate(-90f)
+        wheel(cv, RectF(0f, 0f, wheelLow.height(), wheelLow.width()), lowRoll); cv.restore()
+        bar(cv); footer(cv)
         if (toastT > 0) bubble(cv)
     }
 
@@ -457,12 +465,12 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
 
     private fun star(cv: Canvas, x: Float, y: Float, r: Float, col: Int) { fill.color = col; cv.drawPath(Draw.star(x, y, r), fill) }
 
-    private fun wheel(cv: Canvas) {
-        val w = wheel; val r = w.width() / 2
+    private fun wheel(cv: Canvas, w: RectF, roll: Float) {
+        val r = w.width() / 2
         cv.save(); clipWheel.reset(); clipWheel.addRoundRect(w, r, r, Path.Direction.CW); cv.clipPath(clipWheel)
         gloss.shader = LinearGradient(w.left, 0f, w.right, 0f, intArrayOf(0xFF4B5055.toInt(), 0xFFB9C0C6.toInt(), 0xFFD9DEE2.toInt(), 0xFF565B61.toInt()), floatArrayOf(0f, .45f, .55f, 1f), Shader.TileMode.CLAMP)
         cv.drawRect(w, gloss)
-        val gap = 9 * u; var y = w.top + ((wheelRoll % gap) + gap) % gap - gap
+        val gap = 9 * u; var y = w.top + ((roll % gap) + gap) % gap - gap
         while (y < w.bottom) {
             fill.color = 0x78000000; cv.drawRect(w.left, y, w.right, y + 2.2f * u, fill)
             fill.color = 0x40FFFFFF; cv.drawRect(w.left, y + 2.2f * u, w.right, y + 3.2f * u, fill)
@@ -530,7 +538,7 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
 
     /* ---------- dita ---------- */
 
-    private enum class Drag { NONE, AIM, HAND, PULL, WHEEL, BAR }
+    private enum class Drag { NONE, AIM, HAND, PULL, WHEEL, LOW, BAR }
     private var drag = Drag.NONE
     private var finger = -1
     private var px = 0f
@@ -565,6 +573,10 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
         val x = wx(px); val y = wy(py); val c = cue
         if (px < wheel.right + 4 * u && py > wheel.top - 20 * u && py < wheel.bottom + 20 * u) { drag = Drag.WHEEL; ref = py.toDouble() }
         else if (px > bar.left - 4 * u && py > bar.top - 24 * u && py < bar.bottom + 24 * u) { drag = Drag.BAR; ref = py.toDouble() }
+        else if (py > wheelLow.top - 5 * u && py < wheelLow.bottom + 7 * u && px > wheelLow.left - 20 * u && px < wheelLow.right + 20 * u) {
+            // la linea va sempre dalla parte del dito, sia mirando in su sia in giù
+            drag = Drag.LOW; ref = px.toDouble(); lowSign = if (sin(ang) > 0) -1 else 1
+        }
         else if (match.hand > 0 && hypot(x - c.x, y - c.y) < 10) { drag = Drag.HAND; hx = c.x - x; hy = c.y - y }
         else {
             val al = along(x, y); val off = abs((x - c.x) * sin(ang) - (y - c.y) * cos(ang))
@@ -579,6 +591,7 @@ class GameView(ctx: Context, private val store: Store, private val sfx: Sfx, sta
         val c = cue
         when (drag) {
             Drag.WHEEL -> { ang += (y - ref) / u * .0011; wheelRoll += (y - ref).toFloat(); ref = y.toDouble() }
+            Drag.LOW -> { ang += lowSign * (x - ref) / u * .0011; lowRoll += (x - ref).toFloat(); ref = x.toDouble() }
             Drag.BAR -> pow = ((y - ref) / (bar.height() * .82)).coerceIn(0.0, 1.0)
             Drag.PULL -> pow = ((along(wx(x), wy(y)) - ref) / 42).coerceIn(0.0, 1.0)
             Drag.HAND -> {

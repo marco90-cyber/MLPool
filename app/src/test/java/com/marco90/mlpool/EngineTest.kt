@@ -95,4 +95,25 @@ class EngineTest {
         m = set(0, 1, 8, 9); val v = m.judge(shot(1, true), listOf(1)); assertFalse(v.foul); assertEquals(1, m.turn)
         m = set(0, 1, 2, 8, 9); assertTrue(m.judge(shot(1, false, 1), listOf(1, 2)).keep); assertEquals(0, m.turn)
     }
+
+    /** La palla caduta con la spaccata assegna subito piene o spezzate. */
+    @Test
+    fun spaccata() {
+        fun brk(who: Int, vararg p: Int): Pair<Match, Verdict> {
+            val m = Match(Mode.EIGHT, 1); m.turn = who
+            m.balls.forEach { if (it.n in p) it.on = false }
+            val legal = m.legal()
+            return m to m.judge(Shot().also { it.first = legal[0]; it.cush = true; it.pots.addAll(p.toList()) }, legal)
+        }
+        brk(0, 3).let { (m, v) -> assertEquals(1, m.group[0]); assertEquals(2, m.group[1]); assertEquals(0, m.turn); assertTrue(v.keep); assertEquals("A te le piene", v.text); assertTrue(m.legal().all { it < 8 }) }
+        brk(0, 12).let { (m, v) -> assertEquals(2, m.group[0]); assertEquals(1, m.group[1]); assertEquals("A te le spezzate", v.text) }
+        brk(0, 10, 4).let { (m, _) -> assertEquals(2, m.group[0]) }
+        brk(1, 5).let { (m, v) -> assertEquals(1, m.group[1]); assertEquals(2, m.group[0]); assertEquals(1, m.turn); assertEquals("Al computer le piene", v.text) }
+        // bianca in buca: fallo, nessuna assegnazione
+        brk(0, 3, 0).let { (m, v) -> assertTrue(v.foul); assertEquals(0, m.group[0]); assertEquals(1, m.turn) }
+        // solo la 8: torna sul tavolo e si continua
+        brk(0, 8).let { (m, v) -> assertEquals(-1, v.winner); assertTrue(v.keep); assertEquals(0, m.turn); assertEquals(0, m.group[0]); assertTrue(m.balls.first { it.n == 8 }.on) }
+        // nessuna palla: tavolo aperto e turno all'altro
+        brk(0).let { (m, v) -> assertFalse(v.keep); assertEquals(1, m.turn); assertEquals(0, m.group[0]) }
+    }
 }

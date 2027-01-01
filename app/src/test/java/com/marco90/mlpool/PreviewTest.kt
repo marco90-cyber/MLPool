@@ -121,6 +121,19 @@ class PreviewTest {
         File("build").mkdirs(); File("build/8_icona.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** La rotella sotto il tavolo sposta la linea dalla parte del dito. */
+    @Test
+    fun rotella() {
+        prefs().edit().clear().commit()
+        val a = app(); a.play(Match(Mode.FREE, 0)); pass(); val g = a.game!!
+        val r = g.javaClass.getDeclaredField("wheelLow").apply { isAccessible = true }.get(g) as RectF
+        assertTrue("rotella fuori schermo $r", r.left > 0 && r.right < g.width && r.bottom < g.height)
+        for (from in listOf(-Math.PI / 2, Math.PI / 2)) for (way in listOf(1, -1)) {
+            g.ang = from; g.touch(r.centerX(), r.centerY(), r.centerX() + way * 100, r.centerY())
+            assertEquals(way, Math.signum(Math.cos(g.ang)).toInt()); assertTrue(Math.abs(g.ang - from) in .01.. .1); assertEquals(0.0, g.pow, 0.0)
+        }
+    }
+
     /** Schermi diversi: telefono piccolo e tablet. */
     @Test
     @Config(qualifiers = "w360dp-h616dp-xhdpi")

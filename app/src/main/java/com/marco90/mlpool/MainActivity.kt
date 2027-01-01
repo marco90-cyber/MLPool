@@ -240,7 +240,7 @@ class MainActivity : Activity(), GameView.Host {
     private fun rules(): Unit = openSheet {
         title("Regole")
         fun part(h: String, t: String) { line(Ui.text(context, h, 20f), -2, dp(14)); note(t, dp(3)) }
-        part("Palla 8", "La prima palla imbucata dopo la spaccata decide chi ha le piene (1-7) e chi le spezzate (9-15). Finito il tuo gruppo, imbuca la 8 e vinci. Se la 8 entra prima, o insieme a un fallo, perdi.")
+        part("Palla 8", "La prima palla imbucata, anche con la spaccata, decide chi ha le piene (1-7) e chi le spezzate (9-15). Finito il tuo gruppo, imbuca la 8 e vinci. Se la 8 entra prima, o insieme a un fallo, perdi; con la spaccata invece torna sul tavolo.")
         part("Palla 9", "La bianca deve toccare per prima la palla più bassa sul tavolo. Chi imbuca la 9 con un tiro regolare vince, anche di rimbalzo.")
         part("Falli", "Bianca in buca, nessuna palla toccata, prima palla sbagliata, oppure nessuna sponda e nessuna palla in buca dopo il contatto. Chi subisce il fallo mette la bianca dove vuole.")
         part("Sfide a colpi", "Imbuca tutte le palle, in qualsiasi ordine, prima di finire i tiri. Meno tiri usi, più stelle prendi.")

@@ -367,11 +367,13 @@ class Match(val mode: Mode, val diff: Int, val level: Int = 0) {
         }
         if (foul != "") { turn = other; hand = 2; return Verdict("Fallo: $foul", foul = true) }
         val good = obj.filter { it != key }
-        if (mode == Mode.EIGHT && !brk && group[me] == 0 && good.isNotEmpty()) {
+        // vale anche per la spaccata: se cadono piene e spezzate insieme, decide la prima entrata
+        if (mode == Mode.EIGHT && group[me] == 0 && good.isNotEmpty()) {
             group[me] = kind(good[0]); group[other] = 3 - group[me]
             return Verdict((if (me == 0) "A te le " else "Al computer le ") + if (group[me] == 1) "piene" else "spezzate", keep = true)
         }
-        val keep = if (mode == Mode.NINE || brk || group[me] == 0) good.isNotEmpty() else good.any { kind(it) == group[me] }
+        if (brk && key == 8 && 8 in obj) return Verdict("La 8 torna sul tavolo", keep = true)
+        val keep = if (mode == Mode.NINE || group[me] == 0) good.isNotEmpty() else good.any { kind(it) == group[me] }
         if (!keep) turn = other
         return Verdict(keep = keep)
     }
